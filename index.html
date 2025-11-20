@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DonateSkills - Prototipe</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+  <nav class="navbar navbar-expand-lg navbar-light bg-white shadow-sm">
+    <div class="container">
+      <a class="navbar-brand" href="#">DonateSkills</a>
+    </div>
+  </nav>
+
+  <main class="container my-4">
+    <div class="row">
+      <!-- Left: Feed -->
+      <div class="col-md-7">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <h5>Request Bantuan</h5>
+          <button class="btn btn-primary btn-sm" id="btnNewRequest">Buat Request</button>
+        </div>
+        <div id="feed"></div>
+      </div>
+
+      <!-- Right: Dashboard -->
+      <div class="col-md-5">
+        <div class="card mb-3">
+          <div class="card-body">
+            <h6 class="card-title">Statistik</h6>
+            <canvas id="chartSessions" height="150"></canvas>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-body">
+            <h6 class="card-title">Profil Singkat</h6>
+            <div id="profileSummary">Belum login (demo)</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Modal: New Request -->
+  <div class="modal fade" id="modalRequest" tabindex="-1">
+    <div class="modal-dialog">
+      <form id="formRequest" class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">Buat Pengaduan</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="mb-2">
+            <label class="form-label">Username</label>
+            <input type="text" class="form-control" name="title" required>
+          </div>
+          <div class="mb-2">
+            <label class="form-label">Kategori</label>
+            <input type="text" name="alamat" id="alamat_user">
+          </div>
+          <div class="mb-2">
+            <label class="form-label">Deskripsi</label>
+            <textarea class="form-control" name="description" rows="3" required></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="submit" class="btn btn-primary">Publish</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script>
+    // Simple localStorage-based prototype
+    const STORAGE_KEY = 'ds_requests_demo';
+
+    function loadRequests(){
+      const raw = localStorage.getItem(STORAGE_KEY);
+      return raw ? JSON.parse(raw) : [];
+    }
+    function saveRequests(arr){ localStorage.setItem(STORAGE_KEY, JSON.stringify(arr)); }
+
+    function renderFeed(){
+      const list = loadRequests();
+      const $feed = $('#feed').empty();
+      if(!list.length) $feed.append('<div class="alert alert-info">Belum ada request. Buat request demo!</div>');
+      list.forEach(r => {
+        const card = $(`
+          <div class="card mb-2">
+            <div class="card-body">
+              <h6 class="card-title">${r.title}</h6>
+              <p class="card-text">${r.description}</p>
+              <small class="text-muted">${r.category}</small>
+              <div class="mt-2">
+                <button class="btn btn-sm btn-outline-success btn-offer" data-id="${r.id}">Tawarkan Bantuan</button>
+              </div>
+            </div>
+          </div>
+        `);
+        $feed.append(card);
+      });
+    }
+
+    // create sample data if none
+    if(!localStorage.getItem(STORAGE_KEY)){
+      saveRequests([
+        { id: 'r1', title: 'Butuh guru Matematika SMP', description: 'Butuh 4 sesi untuk materi aljabar.', category: 'Mengajar' },
+        { id: 'r2', title: 'Design poster acara warga', description: 'Butuh poster A4, tema lingkungan.', category: 'Desain' }
+      ]);
+    }
+
+    $(function(){
+      renderFeed();
+
+      // Chart sample (sessions completed)
+      const ctx = document.getElementById('chartSessions').getContext('2d');
+      const chart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: ['Minggu 1','Minggu 2','Minggu 3','Minggu 4'],
+          datasets: [{ label: 'Sesi selesai', data: [3,5,2,4], tension:0.4 }]
+        },
+        options: { responsive:true, plugins:{ legend:{ display:false } } }
+      });
+
+      // Open modal create request
+      $('#btnNewRequest').click(()=> {
+        const modal = new bootstrap.Modal($('#modalRequest'));
+        modal.show();
+      });
+
+      // Submit form
+      $('#formRequest').on('submit', function(e){
+        e.preventDefault();
+        const data = Object.fromEntries(new FormData(this));
+        const arr = loadRequests();
+        arr.unshift({ id: 'r' + Date.now(), ...data });
+        saveRequests(arr);
+        renderFeed();
+        bootstrap.Modal.getInstance($('#modalRequest')).hide();
+        this.reset();
+      });
+
+      // Offer help (demo)
+      $(document).on('click', '.btn-offer', function(){
+        const id = $(this).data('id');
+        alert('Tawaran bantuan dikirim (demo). Request ID: ' + id);
+        // real app: open modal to send message, then create an offer record via API
+      });
+    });
+  </script>
+</body>
+</html>
